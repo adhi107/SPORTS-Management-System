@@ -1,0 +1,40 @@
+name: Verify
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: docker run -d --name sportiva-ci-mongo -p 27028:27017 mongo:8.0 mongod --replSet rs0 --bind_ip_all
+      - run: |
+          until docker exec sportiva-ci-mongo mongosh --quiet --eval 'db.adminCommand({ping: 1}).ok'; do sleep 2; done
+          docker exec sportiva-ci-mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"localhost:27017"}]})'
+          until [ "$(docker exec sportiva-ci-mongo mongosh --quiet --eval 'db.hello().isWritablePrimary')" = "true" ]; do sleep 2; done
+      - working-directory: backend
+        env:
+          SPORTIVA_TEST_MONGO: mongodb://127.0.0.1:27028/?replicaSet=rs0&directConnection=true
+        run: |
+          uv sync --locked
+          uv run ruff check app tests
+          uv run pytest
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build

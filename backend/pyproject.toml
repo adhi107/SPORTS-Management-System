@@ -1,0 +1,25 @@
+[project]
+name = "sportiva-api"
+version = "0.1.0"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+  "fastapi>=0.121,<1", "uvicorn[standard]>=0.38,<1",
+  "pymongo>=4.15,<5", "pydantic-settings>=2.11,<3",
+  "redis>=6.4,<7", "celery[redis]>=5.5,<6",
+  "argon2-cffi>=25.1,<26", "PyJWT>=2.10,<3",
+  "email-validator>=2.3,<3", "httpx>=0.28,<1", "reportlab>=4.4,<5",
+  "tzdata>=2025.2",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.4,<10", "pytest-asyncio>=1.2,<2", "ruff>=0.14,<1", "pillow>=12,<13"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+markers = ["replica: requires the isolated MongoDB replica set"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 110
